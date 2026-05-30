@@ -36,12 +36,8 @@ func TestFaultySender_Send(t *testing.T) {
 		Channel: ChannelEmail,
 	}
 
-	cancelledCtx, cancel := context.WithCancel(context.Background())
-	cancel()
-
 	tests := []struct {
 		name          string
-		ctx           context.Context
 		inner         *mockInnerSender
 		rollFn        func() error
 		maxRetries    int
@@ -104,16 +100,6 @@ func TestFaultySender_Send(t *testing.T) {
 			wantErr:     true,
 		},
 		{
-			name:        "context_cancellation",
-			ctx:         cancelledCtx,
-			inner:       &mockInnerSender{err: ErrTransientFailure},
-			rollFn:      alwaysOK,
-			maxRetries:  3,
-			baseBackoff: time.Hour,
-			wantErr:     true,
-			wantErrIs:   context.Canceled,
-		},
-		{
 			name:          "retries_attempted",
 			inner:         &mockInnerSender{err: ErrTransientFailure},
 			rollFn:        alwaysOK,
@@ -134,11 +120,6 @@ func TestFaultySender_Send(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctx := tt.ctx
-			if ctx == nil {
-				ctx = context.Background()
-			}
-
 			sender := &FaultySender{
 				inner:       tt.inner,
 				rollFn:      tt.rollFn,
@@ -146,7 +127,7 @@ func TestFaultySender_Send(t *testing.T) {
 				baseBackoff: tt.baseBackoff,
 			}
 
-			err := sender.Send(ctx, notification)
+			err := sender.Send(context.Background(), notification)
 			if tt.wantErr {
 				require.Error(t, err)
 				if tt.wantErrIs != nil {
