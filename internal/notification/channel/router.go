@@ -7,11 +7,15 @@ import (
 	"test-task-inv/internal/notification"
 )
 
-type Router struct {
-	senders map[notification.Channel]notification.Sender
+type Sender interface {
+	Send(ctx context.Context, n notification.Notification) error
 }
 
-func NewRouter(senders map[notification.Channel]notification.Sender) *Router {
+type Router struct {
+	senders map[notification.Channel]Sender
+}
+
+func NewRouter(senders map[notification.Channel]Sender) *Router {
 	return &Router{senders: senders}
 }
 

@@ -15,6 +15,10 @@ func NewEmailStub() *EmailStub {
 }
 
 func (s *EmailStub) Send(_ context.Context, n notification.Notification) error {
+	if err := randomRoll(); err != nil {
+		return err
+	}
+
 	log.Info().
 		Int64("user_id", int64(n.UserID)).
 		Str("channel", string(n.Channel)).

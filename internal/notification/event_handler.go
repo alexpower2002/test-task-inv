@@ -7,6 +7,10 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
+type sender interface {
+	Send(ctx context.Context, notification Notification) error
+}
+
 type Repository interface {
 	TryProcessEvent(ctx context.Context, eventID EventID, userID UserID, eventType EventType) (bool, error)
 	SaveNotifications(ctx context.Context, notifications []Notification) error
@@ -18,11 +22,11 @@ type ruleEngine interface {
 
 type EventHandler struct {
 	ruleEngine ruleEngine
-	sender     Sender
+	sender     sender
 	repo       Repository
 }
 
-func NewEventHandler(ruleEngine ruleEngine, sender Sender, repo Repository) *EventHandler {
+func NewEventHandler(ruleEngine ruleEngine, sender sender, repo Repository) *EventHandler {
 	return &EventHandler{
 		ruleEngine: ruleEngine,
 		sender:     sender,

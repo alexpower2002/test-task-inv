@@ -27,3 +27,10 @@ type Event struct {
 	Timestamp time.Time       `json:"timestamp"`
 	Payload   json.RawMessage `json:"payload"`
 }
+
+type Notification struct {
+	EventID   EventID
+	UserID    UserID
+	EventType EventType
+	Channel   Channel
+}

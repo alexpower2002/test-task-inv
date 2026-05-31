@@ -20,14 +20,14 @@ func (s *stubChannelSender) Send(_ context.Context, n notification.Notification)
 func TestRouter_Send(t *testing.T) {
 	tests := []struct {
 		name    string
-		senders map[notification.Channel]notification.Sender
+		senders map[notification.Channel]Sender
 		channel notification.Channel
 		wantErr bool
 		wantMsg string
 	}{
 		{
 			name: "known_channel",
-			senders: map[notification.Channel]notification.Sender{
+			senders: map[notification.Channel]Sender{
 				notification.ChannelEmail: &stubChannelSender{channel: notification.ChannelEmail},
 			},
 			channel: notification.ChannelEmail,
@@ -35,7 +35,7 @@ func TestRouter_Send(t *testing.T) {
 		},
 		{
 			name:    "unknown_channel",
-			senders: map[notification.Channel]notification.Sender{},
+			senders: map[notification.Channel]Sender{},
 			channel: notification.ChannelSMS,
 			wantErr: true,
 			wantMsg: "no sender registered for channel",

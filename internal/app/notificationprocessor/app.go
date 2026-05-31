@@ -31,12 +31,12 @@ func (a *app) Register() error {
 	a.repo = repo
 
 	ruleEngine := notification.NewRuleEngine()
-	router := channel.NewRouter(map[notification.Channel]notification.Sender{
+	router := channel.NewRouter(map[notification.Channel]channel.Sender{
 		notification.ChannelEmail: channel.NewEmailStub(),
 		notification.ChannelPush:  channel.NewPushStub(),
 		notification.ChannelSMS:   channel.NewSMSStub(),
 	})
-	sender := notification.NewFaultySender(router, a.cfg.MaxRetries, time.Duration(a.cfg.BaseBackoffMs)*time.Millisecond)
+	sender := channel.NewClient(router, a.cfg.MaxRetries, time.Duration(a.cfg.BaseBackoffMs)*time.Millisecond)
 	handler := notification.NewEventHandler(ruleEngine, sender, a.repo)
 
 	a.consumer = kafka.NewConsumer(kafka.ConsumerConfig{

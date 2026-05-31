@@ -16,6 +16,10 @@ type fetchResult struct {
 	err error
 }
 
+type callCounter interface {
+	CallCount() int64
+}
+
 type mockMessageSource struct {
 	results []fetchResult
 	idx     int64
