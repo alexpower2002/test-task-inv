@@ -64,7 +64,9 @@ func (s *FaultySender) Send(ctx context.Context, notification Notification) erro
 			}
 		}
 
-		if err := s.rollFn(); err != nil {
+		if err := s.rollFn(); errors.Is(err, ErrPermanentFailure) {
+			return err
+		} else if err != nil {
 			lastErr = err
 			continue
 		}
