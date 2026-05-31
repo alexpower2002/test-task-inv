@@ -17,7 +17,7 @@ type event struct {
 	EventType string          `json:"event_type"`
 	Timestamp string          `json:"timestamp"`
 	Payload   json.RawMessage `json:"payload"`
-	Raw       string          `json:"_raw"`
+	Raw       string          `json:"_raw,omitempty"`
 }
 
 func main() {
