@@ -54,7 +54,10 @@ func (r *PostgresRepository) TryProcessEvent(ctx context.Context, eventID notifi
 	if err != nil {
 		return false, fmt.Errorf("try process: %w", err)
 	}
-	rows, _ := result.RowsAffected()
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("rows affected: %w", err)
+	}
 	return rows > 0, nil
 }
 
