@@ -75,7 +75,6 @@ func buildBatchInsert(notifications []notification.Notification) (string, []any)
 		query += fmt.Sprintf("($%d, $%d, $%d, $%d)", i*4+1, i*4+2, i*4+3, i*4+4)
 		args = append(args, string(n.EventID), int64(n.UserID), string(n.EventType), string(n.Channel))
 	}
-	query += ` ON CONFLICT (event_id, channel) DO NOTHING`
 
 	return query, args
 }
