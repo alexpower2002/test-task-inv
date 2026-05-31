@@ -3,6 +3,7 @@ package notification
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/rs/zerolog/log"
 	"github.com/segmentio/kafka-go"
@@ -34,7 +35,7 @@ func NewWorker(source MessageSource, handler eventHandler, parser eventParser) *
 
 func (w *Worker) Run(ctx context.Context) error {
 	for {
-		msg, err := w.source.FetchMessage(ctx)
+		msg, err := w.fetchWithRetry(ctx)
 		if err != nil {
 			return fmt.Errorf("consumer: %w", err)
 		}
@@ -58,6 +59,35 @@ func (w *Worker) Run(ctx context.Context) error {
 
 		if err := w.source.CommitMessages(ctx, msg); err != nil {
 			return fmt.Errorf("commit offset: %w", err)
+		}
+	}
+}
+
+func (w *Worker) fetchWithRetry(ctx context.Context) (kafka.Message, error) {
+	const maxRetries = 2
+	backoff := 100 * time.Millisecond
+	const maxBackoff = 1 * time.Second
+
+	for attempt := 0; ; attempt++ {
+		msg, err := w.source.FetchMessage(ctx)
+		if err == nil {
+			return msg, nil
+		}
+
+		if attempt >= maxRetries {
+			return kafka.Message{}, err
+		}
+
+		log.Warn().Err(err).Int("attempt", attempt+1).Dur("backoff", backoff).Msg("fetch message failed, retrying")
+
+		select {
+		case <-ctx.Done():
+			return kafka.Message{}, ctx.Err()
+		case <-time.After(backoff):
+			backoff *= 2
+			if backoff > maxBackoff {
+				backoff = maxBackoff
+			}
 		}
 	}
 }

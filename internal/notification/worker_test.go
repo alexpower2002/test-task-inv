@@ -23,6 +23,10 @@ type mockMessageSource struct {
 
 func (s *mockMessageSource) FetchMessage(_ context.Context) (kafka.Message, error) {
 	i := int(atomic.AddInt64(&s.idx, 1) - 1)
+	if i >= len(s.results) {
+		r := s.results[len(s.results)-1]
+		return r.msg, r.err
+	}
 	r := s.results[i]
 	return r.msg, r.err
 }
@@ -100,6 +104,24 @@ func TestWorker_Run(t *testing.T) {
 			},
 			handler:       &mockEventHandler{mockError: errors.New("processing error")},
 			wantProcessed: 2,
+		},
+		{
+			name: "fetch_transient_failure_retries_and_succeeds",
+			results: []fetchResult{
+				{err: errors.New("kafka broker restarting")},
+				{msg: msg(`{"event_id":"1","user_id":1,"event_type":"order_created"}`)},
+				{msg: msgEnd, err: errors.New("end of stream")},
+			},
+			handler:       &mockEventHandler{},
+			wantProcessed: 1,
+		},
+		{
+			name: "fetch_persistent_failure_exhausts_retries",
+			results: []fetchResult{
+				{err: errors.New("kafka broker down")},
+			},
+			handler:       &mockEventHandler{},
+			wantProcessed: 0,
 		},
 	}
 
