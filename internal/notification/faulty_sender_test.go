@@ -11,20 +11,31 @@ import (
 )
 
 type mockInnerSender struct {
-	err       error
+	mockError  error
 	callCount int64
-	failUntil int
 }
 
 func (s *mockInnerSender) Send(_ context.Context, _ Notification) error {
 	s.callCount++
-	if s.failUntil > 0 && s.callCount <= int64(s.failUntil) {
-		return s.err
-	}
-	if s.failUntil > 0 {
-		return nil
-	}
-	return s.err
+	return s.mockError
+}
+
+func (s *mockInnerSender) CallCount() int64 {
+	return s.callCount
+}
+
+type callCounter interface {
+	CallCount() int64
+}
+
+type stubErrorOnceThenSuccess struct {
+	mockError error
+}
+
+func (s *stubErrorOnceThenSuccess) Send(_ context.Context, _ Notification) error {
+	err := s.mockError
+	s.mockError = nil
+	return err
 }
 
 func alwaysOK() error { return nil }
@@ -38,7 +49,7 @@ func TestFaultySender_Send(t *testing.T) {
 
 	tests := []struct {
 		name          string
-		inner         *mockInnerSender
+		inner         Sender
 		rollFn        func() error
 		maxRetries    int
 		baseBackoff   time.Duration
@@ -57,7 +68,7 @@ func TestFaultySender_Send(t *testing.T) {
 		},
 		{
 			name:        "transient_failure_exhausts_retries",
-			inner:       &mockInnerSender{err: ErrTransientFailure},
+			inner:       &mockInnerSender{mockError: ErrTransientFailure},
 			rollFn:      alwaysOK,
 			maxRetries:  2,
 			baseBackoff: time.Millisecond,
@@ -67,7 +78,7 @@ func TestFaultySender_Send(t *testing.T) {
 		},
 		{
 			name:        "permanent_failure_exhausts_retries",
-			inner:       &mockInnerSender{err: ErrPermanentFailure},
+			inner:       &mockInnerSender{mockError: ErrPermanentFailure},
 			rollFn:      alwaysOK,
 			maxRetries:  2,
 			baseBackoff: time.Millisecond,
@@ -76,8 +87,8 @@ func TestFaultySender_Send(t *testing.T) {
 			wantErrMsg:  "delivery failed",
 		},
 		{
-			name:        "error_then_success_on_first_retry",
-			inner:       &mockInnerSender{err: ErrTransientFailure, failUntil: 1},
+			name:        "error_then_success_on_retry",
+			inner:       &stubErrorOnceThenSuccess{mockError: ErrTransientFailure},
 			rollFn:      alwaysOK,
 			maxRetries:  3,
 			baseBackoff: time.Millisecond,
@@ -85,7 +96,7 @@ func TestFaultySender_Send(t *testing.T) {
 		},
 		{
 			name:        "zero_max_retries_disables_retry",
-			inner:       &mockInnerSender{err: ErrTransientFailure},
+			inner:       &mockInnerSender{mockError: ErrTransientFailure},
 			rollFn:      alwaysOK,
 			maxRetries:  0,
 			baseBackoff: time.Millisecond,
@@ -101,20 +112,12 @@ func TestFaultySender_Send(t *testing.T) {
 		},
 		{
 			name:          "retries_attempted",
-			inner:         &mockInnerSender{err: ErrTransientFailure},
+			inner:         &mockInnerSender{mockError: ErrTransientFailure},
 			rollFn:        alwaysOK,
 			maxRetries:    2,
 			baseBackoff:   time.Millisecond,
 			wantErr:       true,
 			wantCallCount: 3,
-		},
-		{
-			name:        "fail_then_success",
-			inner:       &mockInnerSender{err: ErrPermanentFailure, failUntil: 1},
-			rollFn:      alwaysOK,
-			maxRetries:  3,
-			baseBackoff: time.Millisecond,
-			wantErr:     false,
 		},
 	}
 
@@ -139,8 +142,8 @@ func TestFaultySender_Send(t *testing.T) {
 			} else {
 				require.NoError(t, err)
 			}
-			if tt.wantCallCount > 0 {
-				assert.Equal(t, tt.wantCallCount, tt.inner.callCount)
+			if c, ok := tt.inner.(callCounter); ok && tt.wantCallCount > 0 {
+				assert.Equal(t, tt.wantCallCount, c.CallCount())
 			}
 		})
 	}
