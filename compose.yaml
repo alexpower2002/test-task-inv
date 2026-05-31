@@ -25,6 +25,8 @@ services:
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    volumes:
+      - kafkadata:/var/lib/kafka/data
     healthcheck:
       test: nc -z localhost 9092 || exit 1
       interval: 10s
@@ -88,3 +90,4 @@ services:
     entrypoint: ["sh", "-c", "sleep 15 && ./app"]
 volumes:
   pgdata:
+  kafkadata:
