@@ -49,5 +49,47 @@
       "order_id": "ORD-001",
       "tracking": "TRACK-XYZ-789"
     }
+  },
+  {
+    "event_id": "550e8400-e29b-41d4-a716-446655440001",
+    "user_id": 1001,
+    "event_type": "order_created",
+    "timestamp": "2024-06-15T10:30:00Z",
+    "payload": {
+      "order_id": "ORD-001",
+      "total": 150.00
+    }
+  },
+  {
+    "event_id": "550e8400-e29b-41d4-a716-446655440002",
+    "user_id": 1002,
+    "event_type": "payment_received",
+    "timestamp": "2024-06-15T10:35:00Z",
+    "payload": {
+      "order_id": "ORD-001",
+      "amount": 150.00,
+      "method": "card"
+    }
+  },
+  {
+    "event_id": "550e8400-e29b-41d4-a716-446655440099",
+    "user_id": 9999,
+    "event_type": "invalid_event",
+    "timestamp": "2024-06-15T11:00:00Z",
+    "payload": {
+      "description": "this event type does not exist"
+    }
+  },
+  {
+    "event_id": "550e8400-e29b-41d4-a716-446655440098",
+    "user_id": 9998,
+    "event_type": "another_bad_type",
+    "timestamp": "2024-06-15T11:05:00Z",
+    "payload": {
+      "description": "also invalid"
+    }
+  },
+  {
+    "_raw": "this is not valid json at all"
   }
 ]

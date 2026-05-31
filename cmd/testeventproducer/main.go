@@ -17,6 +17,7 @@ type event struct {
 	EventType string          `json:"event_type"`
 	Timestamp string          `json:"timestamp"`
 	Payload   json.RawMessage `json:"payload"`
+	Raw       string          `json:"_raw"`
 }
 
 func main() {
@@ -49,9 +50,14 @@ func main() {
 	defer conn.Close()
 
 	for _, e := range events {
-		raw, err := json.Marshal(e)
-		if err != nil {
-			log.Fatalf("marshal event: %v", err)
+		var raw []byte
+		if e.Raw != "" {
+			raw = []byte(e.Raw)
+		} else {
+			raw, err = json.Marshal(e)
+			if err != nil {
+				log.Fatalf("marshal event: %v", err)
+			}
 		}
 
 		_, err = conn.WriteMessages(kafka.Message{Value: raw})
@@ -59,7 +65,11 @@ func main() {
 			log.Fatalf("write message: %v", err)
 		}
 
-		fmt.Printf("produced: %s (%s)\n", e.EventID, e.EventType)
+		if e.Raw != "" {
+			fmt.Printf("produced: raw message\n")
+		} else {
+			fmt.Printf("produced: %s (%s)\n", e.EventID, e.EventType)
+		}
 	}
 
 	fmt.Println("all events produced successfully")
