@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"test-task-inv/internal/notification"
 )
@@ -14,6 +15,7 @@ func TestBuildBatchInsert(t *testing.T) {
 		notifications []notification.Notification
 		wantQuery     string
 		wantArgs      []any
+		wantErr       bool
 	}{
 		{
 			name:         "nil_input",
@@ -61,9 +63,16 @@ func TestBuildBatchInsert(t *testing.T) {
 		},
 	}
 
+	t.Run("batch_exceeds_max", func(t *testing.T) {
+		n := make([]notification.Notification, maxBatchSize+1)
+		_, _, err := buildBatchInsert(n)
+		assert.Error(t, err)
+	})
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			query, args := buildBatchInsert(tt.notifications)
+			query, args, err := buildBatchInsert(tt.notifications)
+			require.NoError(t, err)
 			assert.Equal(t, tt.wantQuery, query)
 			assert.Equal(t, tt.wantArgs, args)
 		})
