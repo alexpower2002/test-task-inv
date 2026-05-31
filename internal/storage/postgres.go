@@ -66,14 +66,14 @@ func buildBatchInsert(notifications []notification.Notification) (string, []any)
 		return "", nil
 	}
 
-	query := `INSERT INTO notifications (event_id, user_id, channel) VALUES `
-	args := make([]any, 0, len(notifications)*3)
+	query := `INSERT INTO notifications (event_id, user_id, event_type, channel) VALUES `
+	args := make([]any, 0, len(notifications)*4)
 	for i, n := range notifications {
 		if i > 0 {
 			query += ", "
 		}
-		query += fmt.Sprintf("($%d, $%d, $%d)", i*3+1, i*3+2, i*3+3)
-		args = append(args, string(n.EventID), int64(n.UserID), string(n.Channel))
+		query += fmt.Sprintf("($%d, $%d, $%d, $%d)", i*4+1, i*4+2, i*4+3, i*4+4)
+		args = append(args, string(n.EventID), int64(n.UserID), string(n.EventType), string(n.Channel))
 	}
 	query += ` ON CONFLICT (event_id, channel) DO NOTHING`
 
