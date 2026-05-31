@@ -61,23 +61,33 @@ func (r *PostgresRepository) TryProcessEvent(ctx context.Context, eventID notifi
 	return rows > 0, nil
 }
 
-func (r *PostgresRepository) SaveNotifications(ctx context.Context, notifications []notification.Notification) error {
-	tx, err := r.db.BeginTxx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin tx: %w", err)
+func buildBatchInsert(notifications []notification.Notification) (string, []any) {
+	if len(notifications) == 0 {
+		return "", nil
 	}
-	defer tx.Rollback()
 
-	for _, n := range notifications {
-		_, err := tx.ExecContext(ctx,
-			`INSERT INTO notifications (event_id, user_id, channel)
-			 VALUES ($1, $2, $3)
-			 ON CONFLICT (event_id, channel) DO NOTHING`,
-			string(n.EventID), int64(n.UserID), string(n.Channel))
-		if err != nil {
-			return fmt.Errorf("insert notification: %w", err)
+	query := `INSERT INTO notifications (event_id, user_id, channel) VALUES `
+	args := make([]any, 0, len(notifications)*3)
+	for i, n := range notifications {
+		if i > 0 {
+			query += ", "
 		}
+		query += fmt.Sprintf("($%d, $%d, $%d)", i*3+1, i*3+2, i*3+3)
+		args = append(args, string(n.EventID), int64(n.UserID), string(n.Channel))
+	}
+	query += ` ON CONFLICT (event_id, channel) DO NOTHING`
+
+	return query, args
+}
+
+func (r *PostgresRepository) SaveNotifications(ctx context.Context, notifications []notification.Notification) error {
+	query, args := buildBatchInsert(notifications)
+	if query == "" {
+		return nil
 	}
 
-	return tx.Commit()
+	if _, err := r.db.ExecContext(ctx, query, args...); err != nil {
+		return fmt.Errorf("batch insert notifications: %w", err)
+	}
+	return nil
 }
